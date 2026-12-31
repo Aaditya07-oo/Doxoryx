@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  TEMPORARY PLACEHOLDER URL: http://localhost:4173
-  Replace every occurrence with the real production URL before launch.
-  Keep in sync with VITE_SITE_URL in .env / .env.example.
+  Production URL: https://doxoryx.vercel.app
+  Keep in sync with VITE_SITE_URL (Vercel project env var) if the domain changes.
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>http://localhost:4173/#/</loc></url>
-  <url><loc>http://localhost:4173/#/tools</loc></url>
-  <url><loc>http://localhost:4173/#/tools/organize</loc></url>
-  <url><loc>http://localhost:4173/#/tools/edit</loc></url>
-  <url><loc>http://localhost:4173/#/tools/convert</loc></url>
-  <url><loc>http://localhost:4173/#/tools/optimize</loc></url>
-  <url><loc>http://localhost:4173/#/tools/security</loc></url>
-  <url><loc>http://localhost:4173/#/pricing</loc></url>
-  <url><loc>http://localhost:4173/#/about</loc></url>
-  <url><loc>http://localhost:4173/#/editor</loc></url>
-  <url><loc>http://localhost:4173/#/tool/merge-pdf</loc></url>
-  <url><loc>http://localhost:4173/#/tool/split-pdf</loc></url>
-  <url><loc>http://localhost:4173/#/tool/compress-pdf</loc></url>
-  <url><loc>http://localhost:4173/#/tool/protect-pdf</loc></url>
-  <url><loc>http://localhost:4173/#/tool/pdf-to-word</loc></url>
-  <url><loc>http://localhost:4173/#/tool/word-to-pdf</loc></url>
-  <url><loc>http://localhost:4173/#/tool/remove-metadata</loc></url>
-  <url><loc>http://localhost:4173/#/tool/add-signature</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools/organize</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools/edit</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools/convert</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools/optimize</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tools/security</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/pricing</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/about</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/editor</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/merge-pdf</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/split-pdf</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/compress-pdf</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/protect-pdf</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/pdf-to-word</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/word-to-pdf</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/remove-metadata</loc></url>
+  <url><loc>https://doxoryx.vercel.app/#/tool/add-signature</loc></url>
 </urlset>
