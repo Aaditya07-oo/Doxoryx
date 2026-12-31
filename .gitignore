@@ -21,3 +21,4 @@ dist
 .devin/
 .DS_Store
 Thumbs.db
+.vercel

@@ -1,0 +1,8 @@
+# Never upload local env files to Vercel builds
+.env
+.env.*
+!.env.example
+
+# Local tooling metadata
+.devin/
+.vercel
