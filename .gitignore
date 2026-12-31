@@ -1,0 +1,23 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+
+# Environment files — never commit real env values.
+# .env.example is the only env file that should be tracked.
+.env
+.env.*
+!.env.example
+
+# Logs & temp files
+*.log
+*.tmp
+*.bak
+
+# Editor / OS specific
+.vscode/
+.idea/
+.devin/
+.DS_Store
+Thumbs.db

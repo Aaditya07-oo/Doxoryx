@@ -1,0 +1,66 @@
+import React from 'react';
+import {
+  ArrowUpDown,
+  Camera,
+  FileDown,
+  FileImage,
+  FileOutput,
+  FileSignature,
+  FileText,
+  FileType2,
+  Hash,
+  Highlighter,
+  Image,
+  ImagePlus,
+  Images,
+  Layers,
+  Layers2,
+  Lock,
+  Minimize2,
+  PenTool,
+  RotateCw,
+  Scissors,
+  ShieldOff,
+  Stamp,
+  Trash2,
+  Type,
+  Unlock,
+  Wrench,
+} from 'lucide-react';
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Layers,
+  Scissors,
+  Trash2,
+  FileOutput,
+  RotateCw,
+  ArrowUpDown,
+  Type,
+  Highlighter,
+  PenTool,
+  ImagePlus,
+  FileSignature,
+  Stamp,
+  Hash,
+  FileImage,
+  Image,
+  Images,
+  FileDown,
+  Camera,
+  FileText,
+  FileType2,
+  Minimize2,
+  Wrench,
+  Layers2,
+  Lock,
+  Unlock,
+  ShieldOff,
+};
+
+export const ToolIcon: React.FC<{ name: string; className?: string }> = ({
+  name,
+  className = 'w-5 h-5',
+}) => {
+  const Icon = ICON_MAP[name] || FileText;
+  return <Icon className={className} />;
+};
