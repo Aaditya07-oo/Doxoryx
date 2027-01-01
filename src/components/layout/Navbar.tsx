@@ -184,7 +184,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex flex-col space-y-1 pb-3 border-b border-slate-100">
             {[
               { label: 'Home', view: { type: 'home' } as AppView },
-              { label: 'All Tools (26)', view: { type: 'tools' } as AppView },
+              { label: 'All Tools (27)', view: { type: 'tools' } as AppView },
               { label: 'Pricing', view: { type: 'pricing' } as AppView },
               { label: 'About', view: { type: 'about' } as AppView },
             ].map((item) => (

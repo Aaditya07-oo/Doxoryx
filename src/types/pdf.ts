@@ -26,6 +26,7 @@ export type ToolId =
   | 'pdf-to-png'
   | 'word-to-pdf'
   | 'pdf-to-word'
+  | 'image-converter'
   | 'compress-pdf'
   | 'repair-pdf'
   | 'flatten-pdf'

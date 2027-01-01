@@ -80,7 +80,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/80 px-3.5 py-1.5 text-xs font-semibold text-blue-700 mb-6"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-blue-600" />
-              <span>26 Free PDF Tools · 100% Client-Side Privacy · Zero Watermarks</span>
+              <span>27 Free Tools · 100% Client-Side Privacy · Zero Watermarks</span>
             </motion.div>
 
             <motion.h1
@@ -122,6 +122,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 title="Drop a PDF here to edit or pick any tool"
                 subtitle="Open instantly in the Studio Editor, or merge, split, compress, sign, convert, and protect without uploading to a server."
                 buttonLabel="Browse Files"
+                showSampleButton={false}
               />
             ) : (
               <div className="rounded-2xl border border-blue-200 bg-white p-6 sm:p-8 card-shadow">
@@ -222,7 +223,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             onClick={() => onNavigate({ type: 'tools' })}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:text-blue-800 transition"
           >
-            Browse all 26 tools
+            Browse all 27 tools
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -247,7 +248,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 Complete PDF Toolkit
               </h2>
               <p className="mt-1.5 text-sm sm:text-base text-slate-500">
-                All 26 tools organized cleanly by task — click any tool to launch its dedicated workspace.
+                All 27 tools organized cleanly by task — click any tool to launch its dedicated workspace.
               </p>
             </div>
 
@@ -374,7 +375,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             {
               step: '01',
               title: 'Choose a Tool & Drop Your File',
-              desc: 'Select from 26 dedicated tools or the full Studio Editor. Files are checked with magic-byte validation right on your device.',
+              desc: 'Select from 27 dedicated tools or the full Studio Editor. Files are checked with magic-byte validation right on your device.',
               icon: FileUp,
               accent: 'bg-blue-50 text-blue-600 border-blue-100',
             },

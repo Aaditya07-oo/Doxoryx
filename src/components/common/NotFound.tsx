@@ -36,7 +36,7 @@ export const NotFound: React.FC<NotFoundProps> = ({ onNavigate }) => {
           onClick={() => onNavigate({ type: 'tools' })}
           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
         >
-          Browse All 26 Tools
+          Browse All 27 Tools
         </button>
       </div>
     </section>

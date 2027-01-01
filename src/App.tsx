@@ -36,6 +36,9 @@ const EditQuickTools = React.lazy(() =>
 const ConvertTools = React.lazy(() =>
   import('./components/tools/ConvertTools').then((m) => ({ default: m.ConvertTools }))
 );
+const ImageConverterTool = React.lazy(() =>
+  import('./components/tools/ImageConverterTool').then((m) => ({ default: m.ImageConverterTool }))
+);
 const OptimizeTools = React.lazy(() =>
   import('./components/tools/OptimizeTools').then((m) => ({ default: m.OptimizeTools }))
 );
@@ -45,7 +48,7 @@ const SecurityTools = React.lazy(() =>
 
 const SITE_NAME = 'Doxoryx';
 const DEFAULT_DESCRIPTION =
-  'Professional PDF and document tools — 26 free tools to edit, merge, split, compress, convert, sign, and protect PDFs entirely in your browser. No uploads, no account, AES-256 ready.';
+  'Professional PDF and document tools — 27 free tools to edit, merge, split, compress, convert, sign, and protect PDFs entirely in your browser. No uploads, no account, AES-256 ready.';
 
 function seoForView(view: AppView): { title: string; description: string } {
   switch (view.type) {
@@ -59,7 +62,7 @@ function seoForView(view: AppView): { title: string; description: string } {
       return {
         title: view.category
           ? `${CATEGORY_MAP[view.category]?.label ?? 'Tools'} — ${SITE_NAME}`
-          : `All 26 PDF Tools — ${SITE_NAME}`,
+          : `All 27 Tools — ${SITE_NAME}`,
         description:
           'Browse the complete Doxoryx toolkit: merge, split, rotate, compress, convert, sign, watermark, and AES-256 protect PDFs — all processed locally in your browser.',
       };
@@ -302,6 +305,15 @@ export function App() {
           />
         );
       case 'convert':
+        if (toolId === 'image-converter') {
+          return (
+            <ImageConverterTool
+              key={toolId}
+              toolId={toolId}
+              initialFile={initialFile}
+            />
+          );
+        }
         return (
           <ConvertTools
             key={toolId}

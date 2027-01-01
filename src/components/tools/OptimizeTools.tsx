@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertCircle, Info } from 'lucide-react';
 import {
   compressPdf,
+  compressPdfToTarget,
   CompressionLevel,
   flattenPdf,
   repairPdf,
@@ -24,7 +25,10 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
   onOpenInEditor,
 }) => {
   const [file, setFile] = useState<File | null>(initialFile || null);
-  const [compLevel, setCompLevel] = useState<CompressionLevel>('balanced');
+  const [compLevel, setCompLevel] = useState<CompressionLevel | 'custom'>('balanced');
+  const [customTargetValue, setCustomTargetValue] = useState('');
+  const [customTargetUnit, setCustomTargetUnit] = useState<'KB' | 'MB'>('KB');
+  const [customTargetError, setCustomTargetError] = useState<string | null>(null);
   const [flattenMode, setFlattenMode] = useState<'forms-only' | 'deep-visual'>('forms-only');
 
   const [processing, setProcessing] = useState(false);
@@ -49,6 +53,28 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
     return <FileDropzone acceptLabel="PDF file" onFilesSelected={(fs) => setFile(fs[0])} />;
   }
 
+  const parseCustomTarget = (
+    raw: string,
+    unit: 'KB' | 'MB'
+  ): { bytes: number } | { error: string } => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      return { error: 'Enter a target size (e.g. 500 for 500 KB or 2 for 2 MB).' };
+    }
+    const num = Number(trimmed);
+    if (!Number.isFinite(num)) {
+      return { error: 'Target size must be a valid number.' };
+    }
+    if (num <= 0) {
+      return { error: 'Target size must be greater than zero.' };
+    }
+    const bytes = unit === 'MB' ? num * 1024 * 1024 : num * 1024;
+    if (bytes > 10 * 1024 * 1024 * 1024) {
+      return { error: 'Target size is unreasonably large (max 10 GB).' };
+    }
+    return { bytes };
+  };
+
   const run = async () => {
     setError(null);
     setProcessing(true);
@@ -57,10 +83,24 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
     try {
       let res: ProcessedResult;
       if (toolId === 'compress-pdf') {
-        res = await compressPdf(file, compLevel, (p, l) => {
-          setProgress(p);
-          setStatusLabel(l);
-        });
+        if (compLevel === 'custom') {
+          const parsed = parseCustomTarget(customTargetValue, customTargetUnit);
+          if ('error' in parsed) {
+            setCustomTargetError(parsed.error);
+            setProcessing(false);
+            return;
+          }
+          setCustomTargetError(null);
+          res = await compressPdfToTarget(file, parsed.bytes, (p, l) => {
+            setProgress(p);
+            setStatusLabel(l);
+          });
+        } else {
+          res = await compressPdf(file, compLevel, (p, l) => {
+            setProgress(p);
+            setStatusLabel(l);
+          });
+        }
       } else if (toolId === 'repair-pdf') {
         res = await repairPdf(file, (p, l) => {
           setProgress(p);
@@ -98,7 +138,7 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
 
       {toolId === 'compress-pdf' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {[
               {
                 id: 'lossless' as const,
@@ -118,11 +158,20 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
                 badge: 'Smallest',
                 desc: 'Aggressive ~66 DPI JPEG rasterization for tight attachment limits. Removes selectable text and links.',
               },
+              {
+                id: 'custom' as const,
+                title: 'Custom Target Size',
+                badge: 'Best-Effort',
+                desc: 'Enter a target file size in KB or MB. Doxoryx tries lossless first, then stronger modes — exact size is not guaranteed.',
+              },
             ].map((m) => (
               <button
                 key={m.id}
                 type="button"
-                onClick={() => setCompLevel(m.id)}
+                onClick={() => {
+                  setCompLevel(m.id);
+                  setCustomTargetError(null);
+                }}
                 className={`rounded-2xl border-2 p-4 text-left transition ${
                   compLevel === m.id
                     ? 'border-blue-600 bg-blue-50/50'
@@ -137,6 +186,54 @@ export const OptimizeTools: React.FC<OptimizeToolsProps> = ({
               </button>
             ))}
           </div>
+
+          {compLevel === 'custom' && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-2">
+              <label
+                htmlFor="custom-target-size"
+                className="block text-xs font-bold uppercase tracking-wide text-slate-600"
+              >
+                Target File Size
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="custom-target-size"
+                  type="number"
+                  min="0"
+                  step="any"
+                  inputMode="decimal"
+                  placeholder="e.g. 500"
+                  value={customTargetValue}
+                  onChange={(e) => {
+                    setCustomTargetValue(e.target.value);
+                    setCustomTargetError(null);
+                  }}
+                  className="w-32 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-mono"
+                  aria-describedby="custom-target-hint"
+                />
+                <select
+                  value={customTargetUnit}
+                  onChange={(e) => setCustomTargetUnit(e.target.value as 'KB' | 'MB')}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
+                  aria-label="Target size unit"
+                >
+                  <option value="KB">KB</option>
+                  <option value="MB">MB</option>
+                </select>
+              </div>
+              <p id="custom-target-hint" className="text-xs text-slate-500">
+                Best-effort target — compression tries Lossless, then Balanced, then Maximum
+                and returns the smallest safe result. Exact output size cannot be guaranteed,
+                and the actual size is always shown after processing.
+              </p>
+              {customTargetError && (
+                <p role="alert" className="text-xs font-semibold text-red-600">
+                  {customTargetError}
+                </p>
+              )}
+            </div>
+          )}
+
           <p className="flex items-start gap-2 text-xs text-slate-500">
             <Info className="h-4 w-4 shrink-0 text-blue-500 mt-0.5" />
             We display the exact original vs. output file sizes after compression — if a small vector PDF cannot be reduced further, you will be notified honestly.

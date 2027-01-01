@@ -128,7 +128,7 @@ export const Footer: React.FC<FooterProps> = ({
                     onClick={() => onNavigate({ type: 'tools' })}
                     className="transition hover:text-blue-600"
                   >
-                    All 26 Tools
+                    All 27 Tools
                   </button>
                 </li>
                 <li>

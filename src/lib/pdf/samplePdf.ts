@@ -61,7 +61,7 @@ export async function generateSamplePdfFile(
 
   // KPI cards row
   const kpis = [
-    { label: 'DOCUMENT TOOLS', value: '26 Tools', accent: blue },
+    { label: 'DOCUMENT TOOLS', value: '27 Tools', accent: blue },
     { label: 'SERVER UPLOADS', value: '0 Bytes', accent: purple },
     { label: 'ENCRYPTION SPEC', value: 'AES-256', accent: rgb(0.31, 0.275, 0.898) },
   ];

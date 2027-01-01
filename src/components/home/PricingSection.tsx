@@ -24,7 +24,7 @@ export const PricingSection: React.FC<PricingSectionProps> = ({
         </h1>
         <p className="mt-3 text-base text-slate-600">
           Because processing runs on your own device instead of expensive cloud GPUs,
-          Doxoryx keeps all 26 web tools free with zero watermarks or forced sign-ups.
+          Doxoryx keeps all 27 web tools free with zero watermarks or forced sign-ups.
         </p>
       </div>
 

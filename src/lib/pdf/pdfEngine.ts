@@ -148,7 +148,9 @@ export async function validateFileHeader(
     }
 
     const expectsOnlyImages = acceptedTypes.every(
-      (t) => t.startsWith('image/') || ['.jpg', '.jpeg', '.png', '.webp'].includes(t)
+      (t) =>
+        t.startsWith('image/') ||
+        ['.jpg', '.jpeg', '.png', '.webp', '.bmp', '.gif', '.heic', '.heif'].includes(t)
     );
     if (expectsOnlyImages) {
       const isJpeg = h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
@@ -162,10 +164,21 @@ export async function validateFileHeader(
         h[9] === 0x45 &&
         h[10] === 0x42 &&
         h[11] === 0x50;
-      if (!isJpeg && !isPng && !isWebp) {
+      const isBmp = h[0] === 0x42 && h[1] === 0x4d; // 'BM'
+      const isGif = h[0] === 0x47 && h[1] === 0x49 && h[2] === 0x46 && h[3] === 0x38; // 'GIF8'
+      // HEIC/HEIF are ISO-BMFF files: bytes 4-7 = 'ftyp', brand at 8-11
+      const isHeic =
+        h[4] === 0x66 &&
+        h[5] === 0x74 &&
+        h[6] === 0x79 &&
+        h[7] === 0x70 &&
+        ((h[8] === 0x68 && h[9] === 0x65 && (h[10] === 0x69 || h[10] === 0x76) && (h[11] === 0x63 || h[11] === 0x78)) ||
+          (h[8] === 0x6d && h[9] === 0x69 && h[10] === 0x66 && h[11] === 0x31) ||
+          (h[8] === 0x6d && h[9] === 0x73 && h[10] === 0x66 && h[11] === 0x31));
+      if (!isJpeg && !isPng && !isWebp && !isBmp && !isGif && !isHeic) {
         return {
           valid: false,
-          error: `"${file.name}" does not match a valid JPG, PNG, or WebP image signature.`,
+          error: `"${file.name}" does not match a valid JPG, PNG, WebP, BMP, GIF, or HEIC image signature.`,
         };
       }
       const lowerAccepted = acceptedTypes.map((t) => t.toLowerCase());
@@ -174,9 +187,30 @@ export async function validateFileHeader(
       );
       const allowsPng = lowerAccepted.some((t) => t === 'image/png' || t === '.png');
       const allowsWebp = lowerAccepted.some((t) => t === 'image/webp' || t === '.webp');
-      const matchesTool = (isJpeg && allowsJpeg) || (isPng && allowsPng) || (isWebp && allowsWebp);
+      const allowsBmp = lowerAccepted.some((t) => t === 'image/bmp' || t === '.bmp');
+      const allowsGif = lowerAccepted.some((t) => t === 'image/gif' || t === '.gif');
+      const allowsHeic = lowerAccepted.some(
+        (t) => t === 'image/heic' || t === 'image/heif' || t === '.heic' || t === '.heif'
+      );
+      const matchesTool =
+        (isJpeg && allowsJpeg) ||
+        (isPng && allowsPng) ||
+        (isWebp && allowsWebp) ||
+        (isBmp && allowsBmp) ||
+        (isGif && allowsGif) ||
+        (isHeic && allowsHeic);
       if (!matchesTool) {
-        const detected = isJpeg ? 'JPEG' : isPng ? 'PNG' : 'WebP';
+        const detected = isJpeg
+          ? 'JPEG'
+          : isPng
+          ? 'PNG'
+          : isWebp
+          ? 'WebP'
+          : isBmp
+          ? 'BMP'
+          : isGif
+          ? 'GIF'
+          : 'HEIC/HEIF';
         return {
           valid: false,
           error: `"${file.name}" is actually a ${detected} image, which is not supported by this tool.`,

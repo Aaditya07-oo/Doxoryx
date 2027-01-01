@@ -11,50 +11,54 @@ import {
 
 export type CompressionLevel = 'lossless' | 'balanced' | 'maximum';
 
-export async function compressPdf(
+async function compressLossless(
   file: File,
-  level: CompressionLevel,
   onProgress?: (pct: number, label: string) => void
 ): Promise<ProcessedResult> {
   onProgress?.(15, 'Analyzing PDF size and streams...');
   const bytes = await fileToUint8Array(file);
 
-  if (level === 'lossless') {
-    const outDoc = await PDFDocument.load(bytes, { updateMetadata: false });
-    onProgress?.(70, 'Re-packing object streams losslessly...');
-    const outBytes = await outDoc.save({ useObjectStreams: true, addDefaultPage: false });
-    const blob = new Blob([outBytes as BlobPart], { type: 'application/pdf' });
-    const savedBytes = file.size - blob.size;
-    const savedPct = file.size > 0 ? Math.round((savedBytes / file.size) * 100) : 0;
+  const outDoc = await PDFDocument.load(bytes, { updateMetadata: false });
+  onProgress?.(70, 'Re-packing object streams losslessly...');
+  const outBytes = await outDoc.save({ useObjectStreams: true, addDefaultPage: false });
+  const blob = new Blob([outBytes as BlobPart], { type: 'application/pdf' });
+  const savedBytes = file.size - blob.size;
+  const savedPct = file.size > 0 ? Math.round((savedBytes / file.size) * 100) : 0;
 
-    return {
-      blob,
-      filename: `${stripExtension(file.name)}-compressed.pdf`,
-      mimeType: 'application/pdf',
-      originalSize: file.size,
-      outputSize: blob.size,
-      pageCount: outDoc.getPageCount(),
-      canOpenInEditor: true,
-      warning:
-        savedBytes <= 0
-          ? 'This PDF is already tightly optimized for lossless storage. Try Balanced or Maximum mode to rasterize and shrink page imagery.'
-          : undefined,
-      notes: [
-        'Saved in place with object streams — preserves bookmarks, outlines, attachments, metadata, and interactive form fields.',
-      ],
-      stats: [
-        { label: 'Mode', value: 'Lossless' },
-        {
-          label: savedBytes >= 0 ? 'Size Reduction' : 'Size Delta',
-          value: savedBytes >= 0 ? `-${savedPct}% (${formatBytes(savedBytes)})` : `+${formatBytes(Math.abs(savedBytes))}`,
-        },
-      ],
-    };
-  }
+  return {
+    blob,
+    filename: `${stripExtension(file.name)}-compressed.pdf`,
+    mimeType: 'application/pdf',
+    originalSize: file.size,
+    outputSize: blob.size,
+    pageCount: outDoc.getPageCount(),
+    canOpenInEditor: true,
+    warning:
+      savedBytes <= 0
+        ? 'This PDF is already tightly optimized for lossless storage. Try Balanced or Maximum mode to rasterize and shrink page imagery.'
+        : undefined,
+    notes: [
+      'Saved in place with object streams — preserves bookmarks, outlines, attachments, metadata, and interactive form fields.',
+    ],
+    stats: [
+      { label: 'Mode', value: 'Lossless' },
+      {
+        label: savedBytes >= 0 ? 'Size Reduction' : 'Size Delta',
+        value: savedBytes >= 0 ? `-${savedPct}% (${formatBytes(savedBytes)})` : `+${formatBytes(Math.abs(savedBytes))}`,
+      },
+    ],
+  };
+}
 
-  // Balanced / Maximum: rasterize pages at controlled DPI & JPEG quality
+async function compressRaster(
+  file: File,
+  level: 'balanced' | 'maximum',
+  onProgress?: (pct: number, label: string) => void
+): Promise<ProcessedResult> {
   const scale = level === 'balanced' ? 1.25 : 0.92;
   const quality = level === 'balanced' ? 0.68 : 0.44;
+  onProgress?.(15, 'Analyzing PDF size and streams...');
+  const bytes = await fileToUint8Array(file);
   const pdfJsDoc = await loadPdfJsDocument(bytes);
   const outDoc = await PDFDocument.create();
 
@@ -113,7 +117,7 @@ export async function compressPdf(
         ? 'Vector-only PDFs are often smaller than rasterized pages. Keep the original or use Lossless mode if this output grew.'
         : undefined,
     notes: [
-      `${level === 'balanced' ? 'Balanced' : 'Maximum'} mode rasterizes pages to optimize embedded graphics and scans.`,
+      `${level === 'balanced' ? 'Balanced' : 'Maximum'} mode rasterizes every page into a JPEG image to optimize embedded graphics and scans. Selectable/searchable text, links, bookmarks, form fields, and annotations are removed — the output is image-based, not editable PDF content.`,
     ],
     stats: [
       { label: 'Mode', value: level === 'balanced' ? 'Balanced' : 'Maximum' },
@@ -123,6 +127,121 @@ export async function compressPdf(
       },
     ],
   };
+}
+
+export async function compressPdf(
+  file: File,
+  level: CompressionLevel,
+  onProgress?: (pct: number, label: string) => void
+): Promise<ProcessedResult> {
+  if (level === 'lossless') {
+    return compressLossless(file, onProgress);
+  }
+  return compressRaster(file, level, onProgress);
+}
+
+/**
+ * Best-effort compression toward a user-specified target file size.
+ * Tries lossless first (preserves text/structure), then Balanced and Maximum
+ * rasterization. Returns the smallest safe result and is honest in `warning`
+ * when the exact target cannot be reached — it never pads output to hit a size.
+ */
+export async function compressPdfToTarget(
+  file: File,
+  targetBytes: number,
+  onProgress?: (pct: number, label: string) => void
+): Promise<ProcessedResult> {
+  const targetLabel = formatBytes(targetBytes);
+  const mapProgress =
+    (lo: number, hi: number) =>
+    (p: number, l: string) =>
+      onProgress?.(lo + Math.round(((hi - lo) * p) / 100), l);
+
+  const applyCustomMeta = (
+    res: ProcessedResult,
+    modeLabel: string,
+    extraNote?: string,
+    warningOverride?: string
+  ): ProcessedResult => {
+    const savedBytes = (res.originalSize ?? 0) - res.outputSize;
+    const savedPct =
+      res.originalSize && res.originalSize > 0
+        ? Math.round((savedBytes / res.originalSize) * 100)
+        : 0;
+    return {
+      ...res,
+      warning: warningOverride ?? res.warning,
+      notes: [...(res.notes ?? []), ...(extraNote ? [extraNote] : [])],
+      stats: [
+        { label: 'Mode', value: `Custom Target — ${modeLabel}` },
+        { label: 'Target Size', value: targetLabel },
+        {
+          label: 'Actual Output',
+          value: formatBytes(res.outputSize),
+        },
+        {
+          label: savedBytes >= 0 ? 'Size Reduction' : 'Size Delta',
+          value:
+            savedBytes >= 0
+              ? `-${savedPct}% (${formatBytes(savedBytes)})`
+              : `+${formatBytes(Math.abs(savedBytes))}`,
+        },
+      ],
+    };
+  };
+
+  // Attempt 1: lossless — preferred because it keeps text selectable & structure intact
+  onProgress?.(5, `Attempting lossless compression (target ${targetLabel})...`);
+  const lossless = await compressLossless(file, mapProgress(5, 30));
+  if (lossless.outputSize <= targetBytes) {
+    return applyCustomMeta(
+      lossless,
+      'Lossless',
+      `Target of ${targetLabel} was met with lossless compression — bookmarks, metadata, and selectable text are fully preserved.`
+    );
+  }
+
+  // Attempt 2: balanced lossy rasterization
+  onProgress?.(32, `Lossless output is ${formatBytes(lossless.outputSize)} — trying Balanced mode...`);
+  const balanced = await compressRaster(file, 'balanced', mapProgress(30, 65));
+  if (balanced.outputSize <= targetBytes) {
+    return applyCustomMeta(
+      balanced,
+      'Balanced',
+      `Target of ${targetLabel} required lossy rasterization. Pages were recompressed as images, so selectable text and links were removed to reach the requested size.`,
+      'Lossy mode was needed to approach your target size — text is no longer selectable and links/annotations were removed.'
+    );
+  }
+
+  // Attempt 3: maximum rasterization
+  onProgress?.(67, `Still above target — trying Maximum mode...`);
+  const maximum = await compressRaster(file, 'maximum', mapProgress(65, 95));
+  if (maximum.outputSize <= targetBytes) {
+    return applyCustomMeta(
+      maximum,
+      'Maximum',
+      `Target of ${targetLabel} required aggressive lossy rasterization. Pages were recompressed as images at reduced resolution, so selectable text, links, forms, and annotations were removed to reach the requested size.`,
+      'Maximum lossy mode was needed to reach your target size — text is no longer selectable and interactive content was removed.'
+    );
+  }
+
+  // Target unreachable: keep whichever of the three attempts produced the smallest safe output
+  const candidates: { res: ProcessedResult; mode: string }[] = [
+    { res: lossless, mode: 'Lossless' },
+    { res: balanced, mode: 'Balanced' },
+    { res: maximum, mode: 'Maximum' },
+  ];
+  const best = candidates.reduce((a, b) => (b.res.outputSize < a.res.outputSize ? b : a));
+  const bestIsLossless = best.res === lossless;
+
+  return applyCustomMeta(
+    best.res,
+    best.mode,
+    bestIsLossless
+      ? undefined
+      : `Even Maximum compression could not reach ${targetLabel} without making pages unreadable. This is the smallest safe result Doxoryx could produce.`,
+    `Target of ${targetLabel} could not be reached. The smallest safe output is ${formatBytes(best.res.outputSize)}${bestIsLossless ? '' : ` (${best.mode} mode)`}. Going smaller would damage readability — no artificial padding or over-compression was applied.`
+  );
 }
 
 export async function repairPdf(
